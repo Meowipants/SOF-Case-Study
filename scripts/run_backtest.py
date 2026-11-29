@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np, pandas as pd
 from src import metrics as M
 from src.backtest import expanding_backtest
-from src.models import RecursiveMean, RidgeStatic
+from src.models import RecursiveMean, RidgeStatic, DynamicBG
 
 
 def synthetic(n=480, p=40, seed=0):
@@ -22,6 +22,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--burn-in", type=int, default=240)
+    ap.add_argument("--step", type=int, default=1, help="forecast every k-th month (speed-up)")
+    ap.add_argument("--no-bg", action="store_true", help="skip the slow dynamic models")
+    ap.add_argument("--no-bgs", action="store_true", help="run BG but skip the slower spline-smoothed BGS variant")
     a = ap.parse_args()
     if a.synthetic:
         y, X = synthetic()
@@ -29,8 +32,11 @@ def main():
         from src.data import build_dataset
         y, X = build_dataset()
     models = [RecursiveMean(), RidgeStatic(lam=1.0)]
-    # add DynamicBG() here once implemented
-    y_oos, res = expanding_backtest(y, X, models, burn_in=a.burn_in)
+    if not a.no_bg:
+        models.append(DynamicBG())
+        if not a.no_bgs:
+            models.append(DynamicBG(smooth=True))
+    y_oos, res = expanding_backtest(y, X, models, burn_in=a.burn_in, step=a.step)
     b = res["recursive_mean"]
     rows = []
     for name, r in res.items():
