@@ -22,7 +22,6 @@ def save_diagnostics(fit, dates, factor_names, path, top=6):
     chosen, beta = _select(fit, top)
     dates = np.asarray(dates)
     fig, axes = plt.subplots(3, 1, figsize=(12, 10), sharex=True, layout="constrained")
-
     for j in chosen:
         axes[0].plot(dates, beta[j], lw=1.4, label=str(factor_names[j]))
         axes[1].plot(dates, fit["mg"][j], lw=1.4, label=str(factor_names[j]))
@@ -46,11 +45,7 @@ def save_diagnostics(fit, dates, factor_names, path, top=6):
 
 
 def save_replay(fit, dates, factor_names, path, top=4, frames=80):
-    """Save a compact GIF replay of posterior random-walk trajectories.
-
-    Frames reveal fitted trajectories through time. A GIF is used so the output
-    works without ffmpeg or a browser server.
-    """
+    """Save a compact GIF replay of posterior random-walk trajectories."""
     chosen, beta = _select(fit, top)
     dates = np.asarray(dates)
     n = len(dates)
@@ -82,8 +77,6 @@ def save_replay(fit, dates, factor_names, path, top=4, frames=80):
             line.set_data(dates[:stop], beta[j, :stop])
         for line, j in prob_lines:
             line.set_data(dates[:stop], fit["mg"][j, :stop])
-        # ``dates`` may arrive as a pandas index, NumPy datetime array, or
-        # ISO strings depending on the caller/pandas version.
         title.set_text(f"Dynamic BG posterior state replay through {str(dates[stop - 1])[:7]}")
         return [line for line, _ in coeff_lines + prob_lines] + [title]
 
@@ -93,3 +86,37 @@ def save_replay(fit, dates, factor_names, path, top=4, frames=80):
     animation.save(path, writer=PillowWriter(fps=8), dpi=110)
     plt.close(fig)
     return [str(factor_names[j]) for j in chosen]
+
+
+def save_switchboard(fit, dates, factor_names, image_path, csv_path):
+    """Save all factors' inclusion probabilities as a readable 0--1 heatmap."""
+    import pandas as pd
+
+    dates = np.asarray(dates)
+    probabilities = np.asarray(fit["mg"])
+    order = np.argsort(probabilities.max(axis=1))[::-1]
+    ordered = probabilities[order]
+    labels = [str(factor_names[j]) for j in order]
+
+    fig, ax = plt.subplots(figsize=(14, 11), layout="constrained")
+    heatmap = ax.imshow(
+        ordered, aspect="auto", interpolation="nearest", cmap="viridis", vmin=0, vmax=1
+    )
+    tick_count = min(8, len(dates))
+    ticks = np.unique(np.linspace(0, len(dates) - 1, tick_count, dtype=int))
+    ax.set_xticks(ticks)
+    ax.set_xticklabels([str(dates[i])[:7] for i in ticks])
+    ax.set_xlabel("Month in fitted training window")
+    ax.set_ylabel("Factor (sorted by highest inclusion probability)")
+    ax.set_title("Dynamic BG factor switchboard: posterior inclusion probability (0 = off, 1 = on)")
+    colourbar = fig.colorbar(heatmap, ax=ax, pad=0.02)
+    colourbar.set_label("Inclusion probability")
+    image_path = Path(image_path)
+    image_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(image_path, dpi=170)
+    plt.close(fig)
+
+    table = pd.DataFrame(ordered, index=labels, columns=pd.Index(dates, name="month"))
+    table.index.name = "factor"
+    table.to_csv(csv_path)
+    return labels
