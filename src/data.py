@@ -10,7 +10,11 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-DATA_DIR = Path("data")
+# Resolve data relative to the repository rather than the caller's current
+# working directory. This makes `python scripts/run_backtest.py` reliable when
+# launched from an IDE or another folder.
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = PROJECT_ROOT / "data"
 FF_URL = ("https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
           "F-F_Research_Data_Factors_CSV.zip")
 
@@ -59,10 +63,21 @@ def load_jkp(path=DATA_DIR / "jkp") -> pd.DataFrame:
     return wide.sort_index()
 
 
-def build_dataset(min_obs_frac=0.9):
-    """Aligned (y, X) where X at row t holds factor returns at t-1 (the paper's x_{t-1})."""
+def build_dataset(min_obs_frac=1.0, start="1971-11-30", end="2021-12-31"):
+    """Build the paper-window dataset with strictly lagged predictors.
+
+    The current JKP all-factors download has all 153 series available from
+    November 1971. Restricting before screening missingness preserves that
+    cross-section; screening the entire 1926--present history would retain
+    only 45 factors. Pass ``start=None`` and/or ``end=None`` to use a
+    different evaluation window explicitly.
+    """
     y = load_ff_market()
     F = load_jkp()
+    if start is not None:
+        F = F.loc[pd.Timestamp(start):]
+    if end is not None:
+        F = F.loc[:pd.Timestamp(end)]
     F = F.loc[:, F.notna().mean() >= min_obs_frac]
     X = F.shift(1)  # lag: only information known before month t
     df = pd.concat([y, X], axis=1, join="inner").dropna()

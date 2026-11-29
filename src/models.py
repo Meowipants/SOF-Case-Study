@@ -32,13 +32,24 @@ class RidgeStatic:
 
 
 class DynamicBG:
-    """TODO: Bernardi-Bianchi-Bianco dynamic Bernoulli-Gaussian model via CAVI.
+    """Bernardi-Bianchi-Bianco dynamic Bernoulli-Gaussian model, fitted by CAVI (src/dynamic_bg.py).
 
-    Needs: Prop 2.1 (q(b_j)), 2.2 (q(gamma_jt)), 2.3 (q(omega_j)), 2.5 (q(h)),
-    Polya-Gamma updates (B.7), variance updates (B.8-B.10); Aξ=2, Bξ=5, others 0.01,
-    initial inclusion prob 1/2. Optionally Prop 2.6 (BGS smoothing) and Algorithm 2 (dropping).
+    Preprocessing (my choice, not the paper's): y is centred and scaled by its training mean/sd, X is
+    scaled by its training sd, because the model has no intercept and its priors are scale-sensitive.
+    Hyperparameters are the paper's (A_xi=2, B_xi=5, variance priors 0.01); smooth=True gives BGS.
     """
-    name = "dynamic_bg"
+
+    def __init__(self, smooth=False, k0=10.0, B_xi=5.0, name=None, **kw):
+        self.smooth, self.k0, self.B_xi, self.kw = smooth, k0, B_xi, kw
+        self.name = name or ("dynamic_bgs" if smooth else "dynamic_bg")
+        self.last_pi = None   # inclusion probabilities for the most recent forecast
 
     def fit_predict(self, X, y, x_new):
-        raise NotImplementedError("Implement the CAVI updates (see docstring).")
+        from .dynamic_bg import fit_bg, forecast
+        ym, ys = float(np.mean(y)), float(np.std(y, ddof=1))
+        xs = X.std(0) + 1e-12
+        fit = fit_bg(X / xs, (y - ym) / ys, k0=self.k0, B_xi=self.B_xi, smooth=self.smooth, **self.kw)
+        mu, sd, pi = forecast(fit, x_new / xs)
+        self.last_pi = pi
+        self.last_iters = fit["iters"]
+        return ym + ys * mu, ys * sd
