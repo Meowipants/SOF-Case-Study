@@ -120,3 +120,40 @@ def save_switchboard(fit, dates, factor_names, image_path, csv_path):
     table.index.name = "factor"
     table.to_csv(csv_path)
     return labels
+def save_rolling_switchboard(inclusion, image_path, csv_path, summary_path):
+    """Plot each factor's one-step-ahead inclusion probability across backtest dates."""
+    import pandas as pd
+    probabilities = inclusion.T
+    order = probabilities.max(axis=1).sort_values(ascending=False).index
+    probabilities = probabilities.loc[order]
+    max_probability = float(probabilities.to_numpy().max())
+    relative_max = max(0.02, max_probability)
+    fig, axes = plt.subplots(1, 2, figsize=(19, 11), sharey=True, layout="constrained")
+    for ax, vmax, title in (
+        (axes[0], 1.0, "Absolute scale (0 = off, 1 = on)"),
+        (axes[1], relative_max, f"Contrast view (maximum observed probability = {max_probability:.3f})"),
+    ):
+        image = ax.imshow(probabilities.values, aspect="auto", interpolation="nearest",
+                          cmap="viridis", vmin=0, vmax=vmax)
+        tick_count = min(8, len(probabilities.columns))
+        ticks = np.unique(np.linspace(0, len(probabilities.columns) - 1, tick_count, dtype=int))
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([str(probabilities.columns[i])[:7] for i in ticks], rotation=30, ha="right")
+        ax.set_xlabel("Backtest forecast month")
+        ax.set_title(title)
+        bar = fig.colorbar(image, ax=ax, pad=0.02)
+        bar.set_label("Posterior inclusion probability")
+    axes[0].set_ylabel("Factor (sorted by largest inclusion probability)")
+    fig.suptitle("Dynamic BG rolling factor switchboard")
+    image_path = Path(image_path)
+    image_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(image_path, dpi=170)
+    plt.close(fig)
+    probabilities.to_csv(csv_path)
+    summary = pd.DataFrame({
+        "max_inclusion_probability": probabilities.max(axis=1),
+        "mean_inclusion_probability": probabilities.mean(axis=1),
+        "forecast_dates_at_or_above_0_5": (probabilities >= 0.5).sum(axis=1),
+    }).sort_values("max_inclusion_probability", ascending=False)
+    summary.to_csv(summary_path)
+    return max_probability
