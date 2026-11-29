@@ -1,7 +1,7 @@
-"""Fit BG once and create a diagnostic PNG plus an animated posterior-state GIF.
+"""Fit BG once and create diagnostic plots and an inclusion switchboard.
 
 Usage: python scripts/replay_fit.py
-The replay shows fitted posterior random-walk states, not stochastic MCMC draws.
+The plots show variational posterior states, not stochastic MCMC draws.
 """
 import argparse
 import sys
@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.data import build_dataset
 from src.dynamic_bg import fit_bg
-from src.visuals import save_diagnostics, save_replay
+from src.visuals import save_diagnostics, save_replay, save_switchboard
 
 
 def main():
@@ -38,9 +38,14 @@ def main():
     replay_factors = save_replay(
         fit, X_train.index, labels, out / "bg_replay.gif", top=min(4, args.top), frames=args.frames
     )
+    switchboard_factors = save_switchboard(
+        fit, X_train.index, labels, out / "bg_switchboard.png", out / "bg_inclusion_paths.csv"
+    )
     print(f"Fit through {X_train.index[-1]:%Y-%m}; CAVI iterations: {fit['iters']}")
     print("PNG:", out / "bg_diagnostics.png", "factors:", ", ".join(diagnostic_factors))
     print("GIF:", out / "bg_replay.gif", "factors:", ", ".join(replay_factors))
+    print("Switchboard:", out / "bg_switchboard.png", f"({len(switchboard_factors)} factors)")
+    print("Inclusion paths:", out / "bg_inclusion_paths.csv")
 
 
 if __name__ == "__main__":
