@@ -10,6 +10,8 @@ class RecursiveMean:
     name = "recursive_mean"
 
     def fit_predict(self, X, y, x_new):
+        # BENCHMARK: this deliberately ignores X.  A dynamic model only earns
+        # its complexity if it beats this simple "average past return" forecast.
         return float(np.mean(y)), float(np.std(y, ddof=1))
 
 
@@ -21,10 +23,14 @@ class RidgeStatic:
         self.lam = lam
 
     def fit_predict(self, X, y, x_new):
+        # Ridge standardizes factors inside each training window.  The test row
+        # uses those same training statistics, so no future information leaks in.
         mu_x, sd_x = X.mean(0), X.std(0) + 1e-12
         Z = (X - mu_x) / sd_x
         yc = y - y.mean()
         n, p = Z.shape
+        # Ridge uses one fixed beta for the full window.  Unlike DynamicBG, it
+        # neither switches factors on/off nor lets coefficients drift over time.
         beta = np.linalg.solve(Z.T @ Z + self.lam * n * np.eye(p), Z.T @ yc)
         mu = y.mean() + ((x_new - mu_x) / sd_x) @ beta
         resid = yc - Z @ beta
@@ -48,8 +54,11 @@ class DynamicBG:
         from .dynamic_bg import fit_bg, forecast
         ym, ys = float(np.mean(y)), float(np.std(y, ddof=1))
         xs = X.std(0) + 1e-12
+        # The paper model has no intercept.  Centering y makes zero represent
+        # the training-window average return; scaling keeps fixed priors usable.
         fit = fit_bg(X / xs, (y - ym) / ys, k0=self.k0, B_xi=self.B_xi, smooth=self.smooth, **self.kw)
         mu, sd, pi = forecast(fit, x_new / xs)
+        # Save these next-period probabilities for switchboard diagnostics.
         self.last_pi = pi
         self.last_iters = fit["iters"]
         return ym + ys * mu, ys * sd

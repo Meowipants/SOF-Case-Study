@@ -33,14 +33,14 @@ excess return minus its forecast. The mean squared forecast error (MSFE) average
 those errors after squaring them:
 
 $$
-\operatorname{MSFE}_{model}=\frac{1}{T}\sum_{t=1}^{T}(y_t-\widehat{y}_{model,t})^2
+\mathrm{MSFE}_{\mathrm{model}}=\frac{1}{T}\sum_{t=1}^{T}(y_t-\widehat{y}_{\mathrm{model},t})^2
 $$
 
 The reported relative MSFE divides a model's MSFE by the historical-average
 benchmark's MSFE:
 
 $$
-\operatorname{Relative\ MSFE}_{model}=\frac{\operatorname{MSFE}_{model}}{\operatorname{MSFE}_{historical\ average}}
+\mathrm{Relative\ MSFE}_{\mathrm{model}}=\frac{\mathrm{MSFE}_{\mathrm{model}}}{\mathrm{MSFE}_{\mathrm{historical\ average}}}
 $$
 
 A relative MSFE below 1.00 is better than the benchmark. For example, Dynamic
