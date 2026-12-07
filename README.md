@@ -97,22 +97,54 @@ is temporarily off.
 
 ## Run the project
 
+First install the packages:
+
 ```powershell
 pip install -r requirements.txt
+```
+
+### Part One — monthly expanding-window replication
+
+Download the JKP **USA / all factors / monthly / value-weighted** CSV and place it
+inside `data/jkp/`. Then run:
+
+```powershell
 python scripts/run_backtest.py
+```
+
+This reproduces the project's paper-style monthly expanding-window comparison of
+the historical mean, Ridge, and Dynamic BG. Results are saved to
+`outputs/results.csv`.
+
+### Part Two — daily-data rolling-window extension
+
+Download the JKP **USA / all factors / daily / value-weighted** CSV and place it
+inside `data/jkp_daily/`. Then run:
+
+```powershell
 python scripts/run_daily_backtest.py --window 504 --step 21
+```
+
+This uses daily data and a 504-trading-day training window, but refits and
+evaluates the model every 21 trading days. It is not a forecast-every-day run.
+Results are written to `outputs/jkp_daily_backtest_results.csv` and related
+forecast and inclusion-probability files.
+
+### Plot all 153 Part Two predictor paths
+
+After completing Part Two, run:
+
+```powershell
 python scripts/plot_all_rolling_predictors.py
 ```
 
-`run_backtest.py` runs the monthly expanding-window replication. The daily script
-runs the rolling Part Two extension. The plotting script uses saved results to
-draw all 153 inclusion-probability paths; it does not refit the model.
+This reads the saved Part Two results and draws all 153 inclusion-probability
+paths. It does not refit the model.
 
 ## Data
 
-Raw data are intentionally not included in this repository. Download the JKP USA,
-all-factor, value-weighted files and place them in `data/jkp/` and `data/jkp_daily/`.
-The Ken French market data are downloaded by the project data loader.
+Raw data are intentionally not included in this repository. The Ken French market
+data are downloaded by the project data loader.
 
 ## Important limits
 
