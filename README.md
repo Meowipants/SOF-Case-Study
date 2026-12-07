@@ -1,29 +1,78 @@
 # Dynamic BG Market Forecasting
 
 ## What this project does
-Uses 153 market factors to predict the next market return.
-The model can decide which factors matter at different times.
 
-## Main result
-Dynamic BG reduced squared forecast error by 19.6% compared with
-the rolling historical-mean benchmark.
+This is a partial replication and rolling-window extension of Bernardi, Bianchi,
+and Bianco's Dynamic Bernoulli-Gaussian (Dynamic BG) approach to forecasting U.S.
+market excess returns. It uses 153 Jensen, Kelly, and Pedersen (JKP) predictors
+and market excess-return data from Kenneth French's Data Library.
 
-This improvement was not statistically significant at the 5% level,
-so it should be treated as promising rather than proven.
+Dynamic BG lets a predictor become relevant or irrelevant through time instead of
+assuming every predictor always matters.
+
+## Main results
+
+Lower relative MSFE is better. A value below 1.00 means lower squared forecast
+error than the historical-average benchmark.
+
+| Design | Model | Relative MSFE | OOS R² | DM p-value | Interpretation |
+| --- | --- | ---: | ---: | ---: | --- |
+| Part One: expanding monthly window | Ridge | 1.0340 | -0.0340 | 0.688 | Worse than the historical average |
+| Part One: expanding monthly window | Dynamic BG | 0.9998 | 0.0002 | 0.400 | Essentially tied with the historical average |
+| Part Two: 504-day rolling window, 21-day step | Ridge | 0.9837 | 0.0163 | 0.757 | 1.6% lower squared error |
+| Part Two: 504-day rolling window, 21-day step | Dynamic BG | 0.8038 | 0.1962 | 0.186 | 19.6% lower squared error; not significant at 5% |
+
+The rolling Dynamic BG result is promising but not proven. The 21-day step
+produced 627 out-of-sample forecasts. This is a point-forecast comparison, not a
+continuous daily trading strategy or evidence of guaranteed alpha.
 
 ## How it works
-1. Uses past market-factor data.
-2. Gives each factor an on/off probability.
-3. Lets factor effects change over time.
-4. Produces an out-of-sample forecast.
+
+1. Uses predictor values from the prior period to forecast the next market return.
+2. Gives each predictor an estimated inclusion probability between zero and one.
+3. Lets its estimated effect size change over time.
+4. Produces an out-of-sample forecast that is compared with the later realized return.
+
+\[
+y_t=\sum_{j=1}^{153}x_{j,t-1}\beta_{j,t}+\epsilon_t
+\]
+
+\[
+\beta_{j,t}=b_{j,t}\gamma_{j,t}, \qquad b_{j,t}=b_{j,t-1}+v_{j,t}
+\]
+
+Here, \(b_{j,t}\) is the estimated size and direction of a predictor's effect;
+\(\gamma_{j,t}\) is its on/off inclusion indicator. The model uses CAVI, a
+fast variational approximation, to estimate these values.
 
 ## Run the project
-[three or four simple commands]
+
+```powershell
+pip install -r requirements.txt
+python scripts/run_backtest.py
+python scripts/run_daily_backtest.py --window 504 --step 21
+python scripts/plot_all_rolling_predictors.py
+```
+
+`run_backtest.py` runs the monthly expanding-window replication. The daily script
+runs the rolling Part Two extension. The plotting script uses saved results to
+draw all 153 inclusion-probability paths; it does not refit the model.
+
+## Data
+
+Raw data are intentionally not included in this repository. Download the JKP USA,
+all-factor, value-weighted files and place them in `data/jkp/` and `data/jkp_daily/`.
+The Ken French market data are downloaded by the project data loader.
 
 ## Important limits
-- Daily returns are difficult to predict.
-- Results do not prove a profitable trading strategy.
-- The model's uncertainty forecasts were weaker than Ridge regression.
 
-## Technical details
-[Put CAVI, equations, hyperparameters, GMRF, and full limitations here.]
+- The public JKP data vintage and the project alignment differ from the paper's
+  archived sample, so Part One is not an exact numerical replication.
+- A 504-trading-day rolling window and 21-trading-day refit interval were chosen
+  for computational feasibility.
+- Daily returns are difficult to predict; the Dynamic BG Part Two improvement has
+  a Diebold-Mariano p-value of 0.186 and is not significant at the 5% level.
+- This project does not test a fully daily cost-aware trading strategy, turnover,
+  drawdowns, or Sharpe ratios.
+- Dynamic BG had weaker density/log-score performance than Ridge in the rolling
+  evaluation, despite stronger point-forecast accuracy.
