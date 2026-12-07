@@ -26,6 +26,27 @@ The rolling Dynamic BG result is promising but not proven. The 21-day step
 produced 627 out-of-sample forecasts. This is a point-forecast comparison, not a
 continuous daily trading strategy or evidence of guaranteed alpha.
 
+### How MSFE is calculated
+
+For every out-of-sample forecast date, the model's error is the realized market
+excess return minus its forecast. The mean squared forecast error (MSFE) averages
+those errors after squaring them:
+
+$$
+\operatorname{MSFE}_{model}=\frac{1}{T}\sum_{t=1}^{T}(y_t-\widehat{y}_{model,t})^2
+$$
+
+The reported relative MSFE divides a model's MSFE by the historical-average
+benchmark's MSFE:
+
+$$
+\operatorname{Relative\ MSFE}_{model}=\frac{\operatorname{MSFE}_{model}}{\operatorname{MSFE}_{historical\ average}}
+$$
+
+A relative MSFE below 1.00 is better than the benchmark. For example, Dynamic
+BG's rolling value of 0.8038 means its average squared forecast error was 80.38%
+of the historical-average model's error, or about 19.6% lower.
+
 ## How it works
 
 1. Uses predictor values from the prior period to forecast the next market return.
@@ -44,6 +65,35 @@ $$
 Here, $b_{j,t}$ is the estimated size and direction of a predictor's effect;
 $\gamma_{j,t}$ is its on/off inclusion indicator. The model uses CAVI, a
 fast variational approximation, to estimate these values.
+
+## Dynamic BG versus Ridge
+
+Dynamic BG uses a separate, time-varying coefficient for each predictor:
+
+$$
+\widehat{y}^{BG}_t=\sum_{j=1}^{153}x_{j,t-1}b_{j,t}\gamma_{j,t}
+$$
+
+Each $b_{j,t}$ may drift over time, and $\gamma_{j,t}$ lets the model estimate
+whether factor $j$ is active at time $t$.
+
+Ridge uses one fixed coefficient per predictor inside a training window. In this
+project, predictors are standardized within that window and the forecast is:
+
+$$
+\widehat{y}^{Ridge}_t=\overline{y}+\sum_{j=1}^{153}z_{j,t-1}\theta_j
+$$
+
+Ridge estimates its fixed coefficients by minimizing squared in-sample error plus
+a penalty that shrinks large coefficients toward zero:
+
+$$
+\underset{\theta}{\operatorname{minimize}}\ \sum_{t=1}^{n}\left(y_t-\overline{y}-\sum_{j=1}^{153}z_{j,t-1}\theta_j\right)^2+\lambda n\sum_{j=1}^{153}\theta_j^2
+$$
+
+In short: Ridge keeps every predictor in the model but shrinks its effect. Dynamic
+BG can shrink an effect, let it change through time, and estimate that the factor
+is temporarily off.
 
 ## Run the project
 
