@@ -86,6 +86,18 @@ In short: Ridge is a simpler model that uses every factor cautiously. Dynamic BG
 tries to learn which factors are useful right now and how their effects are
 changing.
 
+## Actual rolling-backtest visuals
+
+The chart below shows the factors that reached the highest posterior inclusion
+probabilities during the Part Two rolling backtest. These lines are estimated
+probabilities of factor relevance, not realized stock returns.
+
+![Top Dynamic BG factor inclusion paths](docs/figures/jkp_daily_rolling_top_factor_paths.png)
+
+The [full 153-factor switchboard](docs/figures/jkp_daily_rolling_switchboard.png)
+is also available. It is sorted by each factor's highest observed inclusion
+probability and is intended as a detailed diagnostic rather than a trading signal.
+
 ## Run the project
 
 First install the packages:
