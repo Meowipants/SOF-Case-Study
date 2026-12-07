@@ -33,16 +33,16 @@ continuous daily trading strategy or evidence of guaranteed alpha.
 3. Lets its estimated effect size change over time.
 4. Produces an out-of-sample forecast that is compared with the later realized return.
 
-\[
+$$
 y_t=\sum_{j=1}^{153}x_{j,t-1}\beta_{j,t}+\epsilon_t
-\]
+$$
 
-\[
+$$
 \beta_{j,t}=b_{j,t}\gamma_{j,t}, \qquad b_{j,t}=b_{j,t-1}+v_{j,t}
-\]
+$$
 
-Here, \(b_{j,t}\) is the estimated size and direction of a predictor's effect;
-\(\gamma_{j,t}\) is its on/off inclusion indicator. The model uses CAVI, a
+Here, $b_{j,t}$ is the estimated size and direction of a predictor's effect;
+$\gamma_{j,t}$ is its on/off inclusion indicator. The model uses CAVI, a
 fast variational approximation, to estimate these values.
 
 ## Run the project
