@@ -68,32 +68,23 @@ fast variational approximation, to estimate these values.
 
 ## Dynamic BG versus Ridge
 
-Dynamic BG uses a separate, time-varying coefficient for each predictor:
+Both models use the same 153 predictors, but they treat their importance very
+differently.
 
-$$
-\widehat{y}^{BG}_t=\sum_{j=1}^{153}x_{j,t-1}b_{j,t}\gamma_{j,t}
-$$
+**Ridge regression** keeps all 153 predictors in the forecast. It gives each one
+a single fixed amount of influence during the current training window. Ridge also
+pushes every influence closer to zero, so one noisy predictor cannot dominate the
+forecast. It does not decide that a factor is fully off, and it does not let that
+factor's influence change inside the training window.
 
-Each $b_{j,t}$ may drift over time, and $\gamma_{j,t}$ lets the model estimate
-whether factor $j$ is active at time $t$.
+**Dynamic BG** is more flexible. It can estimate that a predictor matters in one
+period but not another, and it lets the predictor's estimated influence move as
+market conditions change. That flexibility can help if relationships genuinely
+change over time, but it also makes Dynamic BG slower and more complicated to fit.
 
-Ridge uses one fixed coefficient per predictor inside a training window. In this
-project, predictors are standardized within that window and the forecast is:
-
-$$
-\widehat{y}^{Ridge}_t=\overline{y}+\sum_{j=1}^{153}z_{j,t-1}\theta_j
-$$
-
-Ridge estimates its fixed coefficients by minimizing squared in-sample error plus
-a penalty that shrinks large coefficients toward zero:
-
-$$
-\min_{\theta}\ \sum_{t=1}^{n}\left(y_t-\overline{y}-\sum_{j=1}^{153}z_{j,t-1}\theta_j\right)^2+\lambda n\sum_{j=1}^{153}\theta_j^2
-$$
-
-In short: Ridge keeps every predictor in the model but shrinks its effect. Dynamic
-BG can shrink an effect, let it change through time, and estimate that the factor
-is temporarily off.
+In short: Ridge is a simpler model that uses every factor cautiously. Dynamic BG
+tries to learn which factors are useful right now and how their effects are
+changing.
 
 ## Run the project
 
