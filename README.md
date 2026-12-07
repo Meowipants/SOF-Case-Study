@@ -88,7 +88,7 @@ Ridge estimates its fixed coefficients by minimizing squared in-sample error plu
 a penalty that shrinks large coefficients toward zero:
 
 $$
-\underset{\theta}{\operatorname{minimize}}\ \sum_{t=1}^{n}\left(y_t-\overline{y}-\sum_{j=1}^{153}z_{j,t-1}\theta_j\right)^2+\lambda n\sum_{j=1}^{153}\theta_j^2
+\min_{\theta}\ \sum_{t=1}^{n}\left(y_t-\overline{y}-\sum_{j=1}^{153}z_{j,t-1}\theta_j\right)^2+\lambda n\sum_{j=1}^{153}\theta_j^2
 $$
 
 In short: Ridge keeps every predictor in the model but shrinks its effect. Dynamic
